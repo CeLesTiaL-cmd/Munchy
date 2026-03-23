@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Munchy</title>
+<style>
+:root{
+  --bg:#f6f8fb;--card:#fff;--accent:#22c55e;--text:#111;--muted:#6b7280;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI;background:var(--bg);color:var(--text)}
+
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 24px;background:#fff;border-bottom:1px solid #eee;
+  position:sticky;top:0;z-index:10;
+}
+
+.brand{font-weight:800;font-size:20px}
+
+.controls{display:flex;gap:10px}
+input,select{
+  padding:10px;border-radius:10px;border:1px solid #ddd;background:#fff;
+}
+
+.hero{
+  padding:30px 20px;font-size:24px;font-weight:700;
+}
+
+.container{
+  display:grid;grid-template-columns:1fr 320px;gap:20px;padding:20px;
+}
+
+.grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;
+}
+
+.card{
+  background:#fff;border-radius:16px;padding:12px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.06);
+  transition:.25s;
+}
+.card:hover{transform:translateY(-6px) scale(1.01)}
+
+.card img{
+  width:100%;height:140px;object-fit:cover;border-radius:12px;
+}
+
+.price{color:var(--accent);font-weight:600}
+.small{font-size:12px;color:var(--muted)}
+
+.btn{
+  background:var(--accent);color:white;border:none;
+  padding:10px;border-radius:10px;width:100%;cursor:pointer;margin-top:8px;
+}
+.btn:hover{opacity:.9}
+
+.cart{
+  background:#fff;padding:14px;border-radius:16px;
+  box-shadow:0 8px 25px rgba(0,0,0,0.06);
+  height:90vh;overflow:auto;
+}
+
+.cart-item{padding:10px;border-bottom:1px solid #eee}
+.row{display:flex;justify-content:space-between;align-items:center}
+.qty{display:flex;gap:6px}
+.qty button{border:none;background:#eee;border-radius:6px;padding:4px 8px;cursor:pointer}
+
+.total{margin-top:10px;font-weight:700}
+
+.history{margin-top:20px}
+.history-item{font-size:13px;background:#f3f4f6;padding:6px;border-radius:6px;margin-top:5px}
+
+/* Modal */
+.modal{
+  position:fixed;inset:0;background:rgba(0,0,0,.5);
+  display:none;align-items:center;justify-content:center;
+}
+.modal.show{display:flex}
+.modal-box{
+  background:#fff;padding:20px;border-radius:16px;width:300px;text-align:center;
+}
+
+/* Mobile */
+@media(max-width:768px){
+  .container{grid-template-columns:1fr}
+  .cart{height:auto}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">🍔 Munchy</div>
+  <div class="controls">
+    <input id="search" placeholder="Search">
+    <select id="category">
+      <option value="all">All</option>
+      <option>Burger</option>
+      <option>Pizza</option>
+      <option>Snacks</option>
+      <option>Drinks</option>
+    </select>
+  </div>
+</header>
+
+<div class="hero">Order your favorite food 😋</div>
+
+<div class="container">
+  <div class="grid" id="foodList"></div>
+
+  <div class="cart">
+    <h3>Cart</h3>
+    <div id="cartItems"></div>
+    <div class="total" id="total">Total: ৳0</div>
+    <button class="btn" onclick="openModal()">Checkout</button>
+
+    <div class="history">
+      <h4>Order History</h4>
+      <div id="history"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>bKash Payment</h3>
+    <p class="small">Enter number</p>
+    <input placeholder="01XXXXXXXXX" style="width:100%;margin:10px 0">
+    <button class="btn" onclick="pay()">Pay Now</button>
+    <button class="btn" style="background:#eee;color:#000" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+const foods=[
+ {name:"Burger",cat:"Burger",price:500,stock:5,img:"https://images.unsplash.com/photo-1568901346375-23c9450c58cd"},
+ {name:"Pizza",cat:"Pizza",price:800,stock:4,img:"https://images.unsplash.com/photo-1548365328-9f547fb0953b"},
+ {name:"Fries",cat:"Snacks",price:300,stock:6,img:"https://images.unsplash.com/photo-1576107232684-1279f390859f"},
+ {name:"Drink",cat:"Drinks",price:200,stock:10,img:"https://images.unsplash.com/photo-1544145945-f90425340c7e"}
+];
+
+let cart=JSON.parse(localStorage.getItem('cart')||'[]');
+let history=JSON.parse(localStorage.getItem('history')||'[]');
+
+function displayFoods(){
+  let list=document.getElementById('foodList');
+  list.innerHTML='';
+  let q=search.value.toLowerCase();
+  let cat=category.value;
+
+  foods.forEach((f,i)=>{
+    if((cat==='all'||f.cat===cat)&&f.name.toLowerCase().includes(q)){
+      let inCart=cart.find(x=>x.name===f.name)?.qty||0;
+      let card=document.createElement('div');
+      card.className='card';
+      card.innerHTML=`
+        <img src="${f.img}">
+        <h3>${f.name}</h3>
+        <div class="price">৳${f.price}</div>
+        <div class="small">Stock: ${f.stock} | In Cart: ${inCart}</div>
+        <button class="btn" onclick="addToCart(${i})" ${f.stock<=0?'disabled':''}>Add</button>
+      `;
+      list.appendChild(card);
+    }
+  });
+}
+
+function addToCart(i){
+  if(foods[i].stock<=0)return;
+  foods[i].stock--;
+  let f=cart.find(x=>x.name===foods[i].name);
+  if(f)f.qty++; else cart.push({...foods[i],qty:1});
+  save(); updateCart(); displayFoods();
+}
+
+function updateCart(){
+  let div=document.getElementById('cartItems');
+  div.innerHTML=''; let total=0;
+
+  cart.forEach((it,i)=>{
+    total+=it.price*it.qty;
+    let d=document.createElement('div');
+    d.className='cart-item';
+    d.innerHTML=`
+      <div class="row"><b>${it.name}</b><span>৳${it.price*it.qty}</span></div>
+      <div class="row">
+        <div class="qty">
+          <button onclick="dec(${i})">-</button>
+          <span>${it.qty}</span>
+          <button onclick="inc(${i})">+</button>
+        </div>
+        <button onclick="removeItem(${i})">❌</button>
+      </div>`;
+    div.appendChild(d);
+  });
+
+  document.getElementById('total').innerText='Total: ৳'+total;
+}
+
+function inc(i){let it=cart[i],f=foods.find(x=>x.name===it.name);if(f.stock<=0)return;f.stock--;it.qty++;save();updateCart();displayFoods()}
+function dec(i){let it=cart[i],f=foods.find(x=>x.name===it.name);it.qty--;f.stock++;if(it.qty<=0)cart.splice(i,1);save();updateCart();displayFoods()}
+function removeItem(i){let it=cart[i],f=foods.find(x=>x.name===it.name);f.stock+=it.qty;cart.splice(i,1);save();updateCart();displayFoods()}
+
+function openModal(){if(cart.length===0)return alert('Cart empty');modal.classList.add('show')}
+function closeModal(){modal.classList.remove('show')}
+
+function pay(){
+  history.push({time:new Date().toLocaleString(),total:cart.reduce((a,b)=>a+b.price*b.qty,0)});
+  cart=[]; save(); localStorage.setItem('history',JSON.stringify(history));
+  updateCart(); renderHistory(); closeModal(); alert('Payment Successful 🎉');
+}
+
+function renderHistory(){
+  let h=document.getElementById('history');h.innerHTML='';
+  history.slice().reverse().forEach(o=>{
+    let d=document.createElement('div');
+    d.className='history-item';
+    d.innerText=`৳${o.total} • ${o.time}`;
+    h.appendChild(d);
+  });
+}
+
+function save(){localStorage.setItem('cart',JSON.stringify(cart))}
+
+search.oninput=displayFoods; category.onchange=displayFoods;
+
+displayFoods(); updateCart(); renderHistory();
+</script>
+</body>
+</html>
